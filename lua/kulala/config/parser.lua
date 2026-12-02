@@ -50,17 +50,13 @@ local function handle_install_result(is_installed)
 end
 
 local function compile_bundled_parser(install_dir)
-  if vim.fn.has("win32") == 1 or vim.fn.executable("cc") ~= 1 then
-    Logger.error("Install tree-sitter CLI or a C compiler (cc) to build the bundled kulala_http parser.")
-    return false
-  end
-
   vim.fn.mkdir(install_dir, "p")
   local source = vim.fs.joinpath(parser_path, "src")
   local output = vim.fs.joinpath(install_dir, parser_name .. ".so")
   local temporary = output .. "." .. vim.fn.getpid()
-  local result = vim
-    .system({
+  local command
+  if vim.fn.has("win32") == 0 and vim.fn.executable("cc") == 1 then
+    command = {
       "cc",
       "-shared",
       "-fPIC",
@@ -68,8 +64,14 @@ local function compile_bundled_parser(install_dir)
       source .. "/parser.c",
       "-o",
       temporary,
-    }, { text = true })
-    :wait(30000)
+    }
+  elseif vim.fn.executable("tree-sitter") == 1 then
+    command = { "tree-sitter", "build", "-o", temporary }
+  else
+    Logger.error("Install tree-sitter CLI or a C compiler (cc) to build the bundled kulala_http parser.")
+    return false
+  end
+  local result = vim.system(command, { text = true, cwd = parser_path }):wait(30000)
   if result.code ~= 0 then
     vim.fn.delete(temporary)
     Logger.error("Failed to compile the bundled kulala_http parser: " .. (result.stderr or ""))
@@ -95,7 +97,6 @@ local function setup_nvim_treesitter_main()
         path = parser_path,
         generate = false,
         generate_from_json = false,
-        queries = "queries/kulala_http",
       },
     }
   end
@@ -107,17 +108,11 @@ local function setup_nvim_treesitter_main()
 
   register_parser_config()
 
-  if vim.fn.executable("tree-sitter") == 0 then
-    local installed = compile_bundled_parser(ts_config.get_install_dir("parser"))
-    append_parser_path_to_rtp()
-    return handle_install_result(installed)
-  end
-
-  -- A parser from a newer Kulala release must be replaced, not just detected.
-  local installed = require("nvim-treesitter").install({ parser_name }, { force = true }):wait(30000)
+  -- Build the bundled grammar directly. Modern nvim-treesitter cannot replace
+  -- an existing queries directory with its symlink during a version migration.
+  local installed = compile_bundled_parser(ts_config.get_install_dir("parser"))
   append_parser_path_to_rtp()
-  if not installed then return handle_install_result(false) end
-  handle_install_result(vim.tbl_contains(ts_config.get_installed("parsers"), parser_name))
+  handle_install_result(installed)
 end
 
 local function setup_nvim_treesitter_master()

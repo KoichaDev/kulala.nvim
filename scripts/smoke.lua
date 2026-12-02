@@ -106,6 +106,7 @@ kulala.setup { ui = { max_response_size = 10 * 1024 * 1024 } }
 assert(next(vim.treesitter.language.inspect("kulala_http")), "Bundled parser was not installed")
 assert(vim.treesitter.query.get("kulala_http", "highlights"), "Bundled highlight queries were not loaded")
 if vim.env.KULALA_SMOKE_MIGRATE == "1" then
+  assert(require("kulala.db").settings.parser_ver == "0.2.2", "Parser migration was not saved")
   assert(
     vim.fn.filereadable(vim.fn.stdpath("data") .. "/site/parser/kulala_http.so") == 1,
     "Shared parser from the newer release was not rebuilt"

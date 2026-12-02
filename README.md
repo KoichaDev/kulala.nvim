@@ -14,8 +14,9 @@ still supported independently of Kulala product licensing.
 ## Install with lazy.nvim
 
 Requires Neovim 0.10+ and cURL. Install nvim-treesitter and a C compiler to build
-the bundled HTTP parser. On Unix, `cc` can compile the included generated C
-parser when the tree-sitter CLI is unavailable. Optional v5.3.4 features retain their original tool
+the bundled HTTP parser. On Unix, the included generated C parser is compiled
+directly with `cc`; a tree-sitter CLI is also supported when `cc` is unavailable.
+Optional v5.3.4 features retain their original tool
 requirements (for example Node.js/npm for JavaScript request scripts).
 
 ```lua
@@ -61,6 +62,10 @@ KULALA_TREESITTER_PATH=/path/to/nvim-treesitter \
 Add `KULALA_SMOKE_MIGRATE=1` to test migration from a shared parser and queries
 left by a newer release. The standalone branch rebuilds an outdated parser and
 prioritizes its bundled queries.
+
+CI covers the standalone HTTP workflow, cold parser installation, migration,
+and Lua formatting. The broader upstream suite remains available through
+`scripts/tests.sh`; it has additional tool and JavaScript dependency requirements.
 
 The original v5.3.4 documentation follows below. References to upstream releases,
 websites, or their current documentation may describe a newer core-based version.
