@@ -1,3 +1,72 @@
+# Kulala standalone fork
+
+This fork maintains the standalone request engine from upstream **v5.3.4**
+(`6656c9d332735ca6a27725e0fb45a1715c4372d9`). It executes HTTP requests with
+cURL and does not use `kulala-core` or require a Kulala license token.
+The upstream license and copyright notices are preserved in [LICENSE](LICENSE).
+
+Use the `standalone` branch explicitly. This fork retains upstream history;
+newer upstream branches and tags may depend on the separate core. Its initial
+scope is v5.3.4 functionality and compatibility fixes, without later feature
+backports. Existing request authentication headers and OAuth credentials are
+still supported independently of Kulala product licensing.
+
+## Install with lazy.nvim
+
+Requires Neovim 0.10+ and cURL. Install nvim-treesitter and a C compiler to build
+the bundled HTTP parser. On Unix, `cc` can compile the included generated C
+parser when the tree-sitter CLI is unavailable. Optional v5.3.4 features retain their original tool
+requirements (for example Node.js/npm for JavaScript request scripts).
+
+```lua
+{
+  "KoichaDev/kulala.nvim",
+  branch = "standalone",
+  version = false,
+  dependencies = { "nvim-treesitter/nvim-treesitter" },
+  ft = { "http", "rest" },
+  opts = {
+    ui = { max_response_size = 10 * 1024 * 1024 },
+  },
+  keys = {
+    { "<leader>Rr", function() require("kulala").run() end, desc = "Run request" },
+    { "<leader>Ri", function() require("kulala").inspect() end, desc = "Inspect request" },
+    { "<leader>Rt", function() require("kulala").toggle_view() end, desc = "Toggle headers/body" },
+  },
+}
+```
+
+When switching from a newer core-based version, restart Neovim so its Lua
+modules and parser are reloaded. Do not copy newer core-specific options such
+as `kulala_core` or `session.restore` into this version's configuration.
+
+## Standalone validation
+
+```sh
+nvim --headless -u NONE -i NONE -l scripts/smoke.lua
+```
+
+The smoke test creates isolated configuration/data/cache directories, clears
+the license-token environment variable, compiles the bundled parser with `cc`,
+and serves real HTTP responses on a temporary localhost port. It checks GET,
+JSON POST, `.http`/`.rest`, inspection, headers/body switching, and response-size
+limits, without downloading a core. To also exercise a cold parser installation
+through an existing nvim-treesitter checkout:
+
+```sh
+KULALA_TREESITTER_PATH=/path/to/nvim-treesitter \
+  nvim --headless -u NONE -i NONE -l scripts/smoke.lua
+```
+
+Add `KULALA_SMOKE_MIGRATE=1` to test migration from a shared parser and queries
+left by a newer release. The standalone branch rebuilds an outdated parser and
+prioritizes its bundled queries.
+
+The original v5.3.4 documentation follows below. References to upstream releases,
+websites, or their current documentation may describe a newer core-based version.
+
+---
+
 <div align="center">
 
 ![Kulala Logo](logo.svg)
